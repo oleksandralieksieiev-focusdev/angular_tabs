@@ -1,7 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { merge } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RoomListComponent } from '../room-list/room-list';
 import { MessageListComponent } from '../message-list/message-list';
 import { MessageInputComponent } from '../message-input/message-input';
@@ -66,36 +64,38 @@ export class ChatComponent {
   private newMessage = toSignal(this.newMessages$);
 
   constructor() {
-    // Effect to update the state from various signal sources
     effect(() => {
-        const rooms = this.rooms();
-        const users = this.users();
-        const history = this.messageHistory();
-        const newMessage = this.newMessage();
-        const socketId = this.socketService.connectionId();
+      const rooms = this.rooms();
+      const users = this.users();
+      const history = this.messageHistory();
+      const socketId = this.socketService.connectionId();
 
-        this.state.update(current => ({
-          ...current,
-          rooms: rooms.length ? rooms : current.rooms,
-          users,
-          messages: history.length ? history : current.messages,
-          currentUser: users.find(u => u.id === socketId) ?? null,
-        }));
-
-        if (newMessage) {
-            this.state.update(current => ({
-                ...current,
-                messages: [...current.messages, newMessage]
-            }));
-        }
+      this.state.update(current => ({
+        ...current,
+        rooms: rooms.length ? rooms : current.rooms,
+        users,
+        messages: history.length ? history : current.messages,
+        currentUser: users.find(u => u.id === socketId) ?? null,
+      }));
     }, { allowSignalWrites: true });
 
-    // Effect to handle room joining logic
-    effect((onCleanup) => {
-        const room = this.state().currentRoom;
-        if (room) {
-            this.socketService.joinRoom(room);
-        }
+
+    effect(() => {
+      const newMessage = this.newMessage();
+      if (newMessage) {
+        this.state.update(current => ({
+          ...current,
+          messages: [...current.messages, newMessage]
+        }));
+      }
+    }, { allowSignalWrites: true });
+
+
+    effect(() => {
+      const room = this.state().currentRoom;
+      if (room) {
+        this.socketService.joinRoom(room);
+      }
     });
   }
 
