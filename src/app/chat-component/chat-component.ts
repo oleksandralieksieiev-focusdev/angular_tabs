@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, DestroyRef } from '@angular/core';
+import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RoomListComponent } from '../room-list/room-list';
 import { MessageListComponent } from '../message-list/message-list';
 import { MessageInputComponent } from '../message-input/message-input';
@@ -39,6 +39,7 @@ import { Message, User } from '../../core/models/message.model';
 })
 export class ChatComponent {
   private socketService = inject(SocketService);
+  private destroyRef = inject(DestroyRef);
 
   // --- State Signal ---
   readonly state = signal<ChatState>({
@@ -50,35 +51,30 @@ export class ChatComponent {
     error: null,
   });
 
-  // --- Selectors (Derived State) ---
 
-  private readonly rooms$ = this.socketService.fromEvent<string[]>('room_list');
-  private readonly users$ = this.socketService.fromEvent<User[]>('user_list');
-  private readonly messageHistory$ = this.socketService.fromEvent<Message[]>('message_history');
-  private readonly newMessages$ = this.socketService.fromEvent<Message>('receive_message');
-
-  // --- Signal Sources from Events ---
-  private rooms = toSignal(this.rooms$, { initialValue: [] });
-  private users = toSignal(this.users$, { initialValue: [] });
-  private messageHistory = toSignal(this.messageHistory$, { initialValue: [] });
-  private newMessage = toSignal(this.newMessages$);
+  private rooms = toSignal(this.socketService.fromEvent<string[]>('room_list'), { initialValue: [] });
+  private users = toSignal(this.socketService.fromEvent<User[]>('user_list'), { initialValue: [] });
+  private newMessage = toSignal(this.socketService.fromEvent<Message>('receive_message'));
 
   constructor() {
+    this.socketService.fromEvent<Message[]>('message_history')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(history => {
+        this.state.update(current => ({ ...current, messages: history }));
+      });
+
     effect(() => {
       const rooms = this.rooms();
       const users = this.users();
-      const history = this.messageHistory();
       const socketId = this.socketService.connectionId();
 
       this.state.update(current => ({
         ...current,
         rooms: rooms.length ? rooms : current.rooms,
         users,
-        messages: history.length ? history : current.messages,
         currentUser: users.find(u => u.id === socketId) ?? null,
       }));
     }, { allowSignalWrites: true });
-
 
     effect(() => {
       const newMessage = this.newMessage();
