@@ -1,1 +1,21 @@
-<p>room-list works!</p>
+<div class="panel">
+  <h2 class="panel-header">Rooms</h2>
+  <ul class="list">
+    @for (room of rooms(); track room) {
+    <li class="list-item" [class.active]="room === currentRoom()" (click)="roomSelected.emit(room)">
+      # {{ room }}
+    </li>
+    }
+  </ul>
+</div>
+<div class="panel users-panel">
+  <h2 class="panel-header">Users ({{ users().length }})</h2>
+  <ul class="list">
+    @for (user of users(); track user.id) {
+    <li class="list-item user-item">
+      <span class="status-dot"></span>
+      {{ user.username }}
+    </li>
+    }
+  </ul>
+</div>

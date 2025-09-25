@@ -1,1 +1,7 @@
-<p>message-input works!</p>
+<form class="input-form" [formGroup]="messageForm" (ngSubmit)="sendMessage()">
+  <input type="text" class="message-input" placeholder="Type a message..." formControlName="message"
+    autocomplete="off" />
+  <button type="submit" class="send-button" [disabled]="messageForm.invalid">
+    Send
+  </button>
+</form>

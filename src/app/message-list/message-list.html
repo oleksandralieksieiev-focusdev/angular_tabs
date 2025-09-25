@@ -1,1 +1,13 @@
-<p>message-list works!</p>
+<ul class="message-list-container" #scrollContainer>
+  @for (message of messages(); track $index) {
+  <li class="message-item" [class.own-message]="message.sender.id === currentUser()?.id">
+    <div class="message-bubble">
+      <header class="message-header">
+        <span class="username">{{ message.sender.username }}</span>
+        <span class="timestamp">{{ message.timestamp | date: 'shortTime' }}</span>
+      </header>
+      <p class="message-text">{{ message.text }}</p>
+    </div>
+  </li>
+  }
+</ul>

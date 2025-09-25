@@ -11,29 +11,7 @@ import { Message, User } from '../../core/models/message.model';
   selector: 'app-chat',
   standalone: true,
   imports: [RoomListComponent, MessageListComponent, MessageInputComponent],
-  template: `
-    <div class="chat-container">
-      <aside class="sidebar">
-        <app-room-list
-          [rooms]="state().rooms"
-          [users]="state().users"
-          [currentRoom]="state().currentRoom"
-          (roomSelected)="onRoomSelected($event)"
-        />
-      </aside>
-      <main class="chat-area">
-        @if (state().currentRoom) {
-          <app-message-list [messages]="state().messages" [currentUser]="state().currentUser" />
-          <app-message-input (messageSent)="onMessageSent($event)" />
-        } @else {
-          <div class="welcome-prompt">
-            <h2>Welcome to the Chat!</h2>
-            <p>Select a room from the sidebar to start chatting.</p>
-          </div>
-        }
-      </main>
-    </div>
-  `,
+  templateUrl: './chat-component.html',
   styleUrl: './chat-component.sass',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
